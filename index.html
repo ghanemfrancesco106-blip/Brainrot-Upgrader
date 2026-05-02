@@ -1,0 +1,205 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Brainrot Survival</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: black;
+            font-family: Arial;
+            color: white;
+        }
+
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 10;
+        }
+
+        canvas {
+            display: block;
+            background: #111;
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="ui">
+    <div>🧠 Brainrot: <span id="brainrot">0</span></div>
+    <div>⭐ Level: <span id="level">1</span></div>
+    <div>🌙 Time: <span id="time">Day</span></div>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Player
+let player = {
+    x: 100,
+    y: 100,
+    size: 20,
+    speed: 4
+};
+
+// Controls
+let keys = {};
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+// Game stats
+let brainrot = 0;
+let level = 1;
+let isNight = false;
+
+// Objects
+let pickups = [];
+let enemies = [];
+
+// Spawn pickups
+function spawnPickup() {
+    pickups.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: 10
+    });
+}
+
+// Spawn enemy
+function spawnEnemy() {
+    enemies.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: 20,
+        speed: 1.5
+    });
+}
+
+// Movement
+function updatePlayer() {
+    if (keys["w"]) player.y -= player.speed;
+    if (keys["s"]) player.y += player.speed;
+    if (keys["a"]) player.x -= player.speed;
+    if (keys["d"]) player.x += player.speed;
+}
+
+// Collision check
+function isColliding(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y) < a.size + b.size;
+}
+
+// Update game
+function update() {
+    updatePlayer();
+
+    // Pickups
+    pickups.forEach((p, i) => {
+        if (isColliding(player, p)) {
+            brainrot += Math.floor(Math.random() * 10) + 5;
+            pickups.splice(i, 1);
+        }
+    });
+
+    // Enemies
+    enemies.forEach((e, i) => {
+        // Chase player
+        let dx = player.x - e.x;
+        let dy = player.y - e.y;
+        let dist = Math.hypot(dx, dy);
+
+        e.x += dx / dist * e.speed;
+        e.y += dy / dist * e.speed;
+
+        if (isColliding(player, e)) {
+            brainrot -= 1;
+            if (brainrot < 0) brainrot = 0;
+        }
+    });
+
+    // Level system
+    level = Math.floor(brainrot / 20) + 1;
+
+    updateUI();
+}
+
+// Draw game
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Player
+    ctx.fillStyle = "lime";
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pickups
+    ctx.fillStyle = "yellow";
+    pickups.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Enemies
+    ctx.fillStyle = "red";
+    enemies.forEach(e => {
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
+// UI update
+function updateUI() {
+    document.getElementById("brainrot").innerText = brainrot;
+    document.getElementById("level").innerText = level;
+    document.getElementById("time").innerText = isNight ? "Night 🌙" : "Day ☀️";
+
+    // Brainrot effects
+    if (brainrot > 100) {
+        document.body.style.background = "darkred";
+    } else if (brainrot > 50) {
+        document.body.style.background = "purple";
+    } else {
+        document.body.style.background = isNight ? "darkblue" : "black";
+    }
+}
+
+// Game loop
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+// Time cycle
+setInterval(() => {
+    isNight = !isNight;
+
+    if (isNight) {
+        spawnEnemy();
+    } else {
+        enemies = [];
+    }
+}, 8000);
+
+// Spawn pickups repeatedly
+setInterval(spawnPickup, 2000);
+
+// Start
+gameLoop();
+</script>
+
+</body>
+</html>
+```
